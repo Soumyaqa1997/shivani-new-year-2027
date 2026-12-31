@@ -858,38 +858,47 @@ st.markdown(final_card_html, unsafe_allow_html=True)
 
 if st.button("🤗💋 Tap For Hugs & Kisses 💋🤗", key="love_btn"):
     st.session_state.heart_burst += 1
-    st.balloons()
-    st.markdown(
-        """<style>
-.hk-shower {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9999;
-  overflow: hidden;
-}
-.hk-item {
-  position: absolute;
-  bottom: -50px;
-  font-size: 28px;
-  animation: hkRise 3.4s ease-out forwards;
-}
-@keyframes hkRise {
-  0% { transform: translateY(0) scale(0.7); opacity: 0; }
-  20% { opacity: 1; }
-  100% { transform: translateY(-95vh) scale(1.3); opacity: 0; }
-}
-</style>
-<div class="hk-shower">
-<div class="hk-item" style="left:8%; animation-delay:0s;">🤗</div>
-<div class="hk-item" style="left:20%; animation-delay:0.2s;">💋</div>
-<div class="hk-item" style="left:33%; animation-delay:0.1s;">😘</div>
-<div class="hk-item" style="left:46%; animation-delay:0.35s;">🤗</div>
-<div class="hk-item" style="left:58%; animation-delay:0.15s;">💋</div>
-<div class="hk-item" style="left:70%; animation-delay:0.4s;">😘</div>
-<div class="hk-item" style="left:82%; animation-delay:0.25s;">❤️</div>
-<div class="hk-item" style="left:90%; animation-delay:0.05s;">💋</div>
-</div>""",
-        unsafe_allow_html=True,
+    burst_id = st.session_state.heart_burst
+    hk_emojis = [
+        ("🤗", 5, 0.0, 3.2, 34),
+        ("💋", 12, 0.25, 3.5, 30),
+        ("😘", 20, 0.1, 3.0, 36),
+        ("🫂", 28, 0.4, 3.6, 32),
+        ("💋", 36, 0.15, 3.1, 38),
+        ("🤗", 44, 0.3, 3.4, 34),
+        ("😘", 52, 0.05, 3.3, 36),
+        ("💋", 60, 0.45, 3.2, 32),
+        ("🤗", 68, 0.2, 3.6, 38),
+        ("❤️", 76, 0.35, 3.1, 30),
+        ("💋", 84, 0.12, 3.5, 36),
+        ("😘", 91, 0.28, 3.2, 34),
+        ("💋", 9, 0.65, 3.4, 32),
+        ("🤗", 23, 0.55, 3.3, 36),
+        ("😘", 39, 0.75, 3.5, 34),
+        ("💋", 55, 0.6, 3.1, 38),
+        ("🫂", 71, 0.7, 3.6, 32),
+        ("🤗", 86, 0.5, 3.2, 36),
+        ("💖", 16, 0.9, 3.3, 28),
+        ("💋", 48, 0.85, 3.4, 34),
+        ("😘", 79, 0.95, 3.2, 32),
+    ]
+    items_html = "".join(
+        f'<div class="hk-item-{burst_id}" style="left:{left}%; animation-delay:{delay}s; animation-duration:{dur}s; font-size:{size}px;">{emoji}</div>'
+        for emoji, left, delay, dur, size in hk_emojis
     )
+    shower_html = (
+        f"<style>"
+        f".hk-shower-{burst_id} {{ position: fixed; inset: 0; pointer-events: none; z-index: 999999; overflow: hidden; }}"
+        f".hk-item-{burst_id} {{ position: fixed; bottom: -60px; opacity: 0; animation-name: hkRise-{burst_id}; animation-timing-function: ease-out; animation-fill-mode: forwards; will-change: transform, opacity; }}"
+        f"@keyframes hkRise-{burst_id} {{"
+        f"0% {{ transform: translateY(0) translateX(0) scale(0.75) rotate(-8deg); opacity: 0; }}"
+        f"15% {{ opacity: 1; }}"
+        f"50% {{ transform: translateY(-50vh) translateX(14px) scale(1.15) rotate(8deg); opacity: 1; }}"
+        f"85% {{ opacity: 0.9; }}"
+        f"100% {{ transform: translateY(-108vh) translateX(-10px) scale(1.3) rotate(-6deg); opacity: 0; }}"
+        f"}}"
+        f"</style>"
+        f'<div class="hk-shower-{burst_id}">{items_html}</div>'
+    )
+    st.markdown(shower_html, unsafe_allow_html=True)
     st.success("🤗💋 Sending you a million tight hugs, sweetest kisses, and all my love for 2027, Shivani! 😘❤️")
