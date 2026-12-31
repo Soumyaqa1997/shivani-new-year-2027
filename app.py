@@ -19,6 +19,7 @@ st.set_page_config(
 BASE_DIR = Path(__file__).parent
 PHOTOS_DIR = BASE_DIR / "assets" / "photos"
 MUSIC_DIR = BASE_DIR / "assets" / "music"
+HUG_KISS_DIR = BASE_DIR / "assets" / "hug_kiss"
 
 # -----------------------------------------------------------------------------
 # SESSION STATE
@@ -58,6 +59,10 @@ def load_saved_photos() -> list[dict]:
     for directory in search_dirs:
         if directory.exists():
             for path in sorted(directory.iterdir()):
+                lower_name = path.name.lower()
+                # Skip hug/kiss cartoon assets so they appear in the finale instead
+                if any(k in lower_name for k in ("hug", "kiss", "cartoon")):
+                    continue
                 if (
                     path.is_file()
                     and path.suffix.lower() in valid_exts
@@ -66,7 +71,6 @@ def load_saved_photos() -> list[dict]:
                     try:
                         b64 = optimize_image_to_base64(path.read_bytes())
                         stem = path.stem
-                        # Use a romantic caption for generic phone camera filenames
                         if stem.upper().startswith(("IMG", "PXL", "DSC", "1000", "WA")):
                             caption = "Our Special Moment ❤️"
                         else:
@@ -76,6 +80,37 @@ def load_saved_photos() -> list[dict]:
                     except Exception:
                         continue
     return photos
+
+
+def load_hug_kiss_media() -> tuple[str, str] | None:
+    """Load a custom hug/kiss GIF or cartoon image if uploaded to GitHub."""
+    mime_map = {
+        ".gif": "image/gif",
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+    }
+    # 1. Check dedicated assets/hug_kiss/ folder first
+    if HUG_KISS_DIR.exists():
+        for path in sorted(HUG_KISS_DIR.iterdir()):
+            if path.is_file() and path.suffix.lower() in mime_map:
+                b64 = base64.b64encode(path.read_bytes()).decode("utf-8")
+                return b64, mime_map[path.suffix.lower()]
+
+    # 2. Check repo root for any .gif or image named hug/kiss/cartoon
+    if BASE_DIR.exists():
+        for path in sorted(BASE_DIR.iterdir()):
+            if not path.is_file():
+                continue
+            ext = path.suffix.lower()
+            lower_name = path.name.lower()
+            if ext == ".gif" or (
+                ext in mime_map and any(k in lower_name for k in ("hug", "kiss", "cartoon"))
+            ):
+                b64 = base64.b64encode(path.read_bytes()).decode("utf-8")
+                return b64, mime_map[ext]
+    return None
 
 
 def load_saved_music_base64() -> str | None:
@@ -234,6 +269,22 @@ st.markdown(
         color: #ffd1dc;
         display: block;
         margin-bottom: 2px;
+    }
+
+    /* Hug & Kiss Cartoon / GIF Container */
+    .hug-kiss-box {
+        margin: 0.9rem auto;
+        max-width: 280px;
+        border-radius: 18px;
+        overflow: hidden;
+        border: 1.5px solid rgba(255, 133, 162, 0.45);
+        box-shadow: 0 8px 24px rgba(255, 62, 120, 0.28);
+        background: radial-gradient(circle at center, #2a1545 0%, #120820 100%);
+    }
+    .hug-kiss-box img {
+        width: 100%;
+        height: auto;
+        display: block;
     }
 
     /* Large Touch-Friendly Buttons */
@@ -425,7 +476,6 @@ music_html = f"""
     let melodyTimer = null;
     const hasMp3 = {"true" if music_b64 else "false"};
 
-    // Soft built-in romantic chime melody if no MP3 is uploaded
     const notes = [261.63, 329.63, 392.00, 523.25, 493.88, 392.00, 329.63, 293.66];
     let step = 0;
 
@@ -596,7 +646,6 @@ fireworks_html = """
       burst(e.clientX - rect.left, e.clientY - rect.top);
     });
 
-    // Gentle automatic fireworks every 1.4s
     setInterval(() => {
       burst(
         canvas.width * (0.18 + Math.random() * 0.64),
@@ -793,15 +842,79 @@ st.markdown(
 
 
 # -----------------------------------------------------------------------------
-# 6. FINAL LOVE MESSAGE & INTERACTIVE CELEBRATION
+# 6. FINAL LOVE MESSAGE, HUGS & KISSES CARTOON / GIF CELEBRATION
 # -----------------------------------------------------------------------------
-st.markdown(
+hug_kiss_media = load_hug_kiss_media()
+
+if hug_kiss_media:
+    hk_b64, hk_mime = hug_kiss_media
+    hug_kiss_visual = f"""
+    <div class="hug-kiss-box">
+        <img src="data:{hk_mime};base64,{hk_b64}" alt="Romantic Hug and Kisses" />
+    </div>
     """
+else:
+    # Built-in cute animated cartoon couple hugging & kissing (works immediately!)
+    hug_kiss_visual = """
+    <div class="hug-kiss-box" style="padding:14px 8px;">
+      <svg viewBox="0 0 260 175" width="100%" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="glowBg" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ff4d79" stop-opacity="0.38"/>
+            <stop offset="100%" stop-color="#120820" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="130" cy="95" r="80" fill="url(#glowBg)"/>
+        <text x="118" y="36" font-size="22" fill="#ff4d79">
+          ❤️
+          <animateTransform attributeName="transform" type="translate" values="0,8; 0,-6; 0,8" dur="2.2s" repeatCount="indefinite"/>
+        </text>
+        <text x="78" y="54" font-size="15" fill="#ff85a2">
+          💋
+          <animateTransform attributeName="transform" type="translate" values="0,6; -4,-6; 0,6" dur="2.6s" repeatCount="indefinite"/>
+        </text>
+        <text x="164" y="52" font-size="15" fill="#ffd166">
+          💖
+          <animateTransform attributeName="transform" type="translate" values="0,5; 4,-7; 0,5" dur="2.4s" repeatCount="indefinite"/>
+        </text>
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-2 108 155; 2 108 155; -2 108 155" dur="2.5s" repeatCount="indefinite"/>
+          <path d="M74 165 C74 125 90 112 112 112 C126 112 135 122 135 165 Z" fill="#4e54c8"/>
+          <circle cx="105" cy="88" r="24" fill="#ffd1b3"/>
+          <path d="M81 85 C81 64 100 58 118 63 C128 66 130 78 128 84 C120 75 94 74 81 85 Z" fill="#2c1e30"/>
+          <path d="M110 88 Q115 84 120 88" stroke="#3b2633" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <circle cx="112" cy="95" r="4.2" fill="#ff759f" opacity="0.55"/>
+          <path d="M118 96 Q123 99 126 95" stroke="#3b2633" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M118 128 Q144 132 154 124" stroke="#4e54c8" stroke-width="11" stroke-linecap="round" fill="none"/>
+          <circle cx="155" cy="124" r="6" fill="#ffd1b3"/>
+        </g>
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="2 152 155; -2 152 155; 2 152 155" dur="2.5s" repeatCount="indefinite"/>
+          <path d="M132 82 C132 58 176 58 182 95 C186 122 182 145 174 156 L136 156 Z" fill="#231526"/>
+          <path d="M126 165 C126 124 136 112 154 112 C174 112 186 126 186 165 Z" fill="#ff4d79"/>
+          <circle cx="152" cy="90" r="23" fill="#ffd7bd"/>
+          <path d="M130 84 C135 66 166 64 175 84 C166 77 142 77 130 84 Z" fill="#231526"/>
+          <path d="M137 90 Q142 86 147 90" stroke="#3b2633" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <circle cx="144" cy="97" r="4.2" fill="#ff759f" opacity="0.6"/>
+          <path d="M132 97 Q136 101 140 97" stroke="#c92a54" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M142 134 Q118 138 106 129" stroke="#ff4d79" stroke-width="10" stroke-linecap="round" fill="none"/>
+          <circle cx="105" cy="129" r="5.5" fill="#ffd7bd"/>
+        </g>
+      </svg>
+    </div>
+    """
+
+st.markdown(
+    f"""
     <div class="love-card" style="text-align:center; border-color: rgba(255, 117, 159, 0.5);">
         <div style="font-size:2.1rem; margin-bottom:0.4rem;">💖✨🥂</div>
         <div class="serif-heading" style="margin-top:0;">Happy New Year 2027, Shivani!</div>
-        <p class="letter-text" style="margin-bottom:0.4rem;">
+        {hug_kiss_visual}
+        <p class="letter-text" style="margin-bottom:0.5rem;">
             No matter how many years pass, my favorite place in the entire world will always be right next to you.
+        </p>
+        <p style="color:#ffd1dc; font-size:0.96rem; font-weight:500; margin:0.2rem 0 0.6rem 0;">
+            Sending you endless tight hugs &amp; sweetest kisses! 🤗💋😘
         </p>
         <div class="final-sign">Forever Yours ❤️</div>
     </div>
@@ -809,7 +922,42 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-if st.button("💖 Tap For A Shower of Love 💖", key="love_btn"):
+if st.button("🤗💋 Tap For Hugs & Kisses 💋🤗", key="love_btn"):
     st.session_state.heart_burst += 1
     st.balloons()
-    st.success("Sending you a million hugs, kisses, and all my love for 2027, Shivani! ❤️")
+    st.markdown(
+        """
+        <style>
+        .hk-shower {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            overflow: hidden;
+        }
+        .hk-item {
+            position: absolute;
+            bottom: -50px;
+            font-size: 28px;
+            animation: hkRise 3.4s ease-out forwards;
+        }
+        @keyframes hkRise {
+            0% { transform: translateY(0) scale(0.7); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translateY(-95vh) scale(1.3); opacity: 0; }
+        }
+        </style>
+        <div class="hk-shower">
+            <div class="hk-item" style="left:8%; animation-delay:0s;">🤗</div>
+            <div class="hk-item" style="left:20%; animation-delay:0.2s;">💋</div>
+            <div class="hk-item" style="left:33%; animation-delay:0.1s;">😘</div>
+            <div class="hk-item" style="left:46%; animation-delay:0.35s;">🤗</div>
+            <div class="hk-item" style="left:58%; animation-delay:0.15s;">💋</div>
+            <div class="hk-item" style="left:70%; animation-delay:0.4s;">😘</div>
+            <div class="hk-item" style="left:82%; animation-delay:0.25s;">❤️</div>
+            <div class="hk-item" style="left:90%; animation-delay:0.05s;">💋</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.success("🤗💋 Sending you a million tight hugs, sweetest kisses, and all my love for 2027, Shivani! 😘❤️")
