@@ -489,7 +489,7 @@ components.html(music_html, height=70)
 # -----------------------------------------------------------------------------
 # 2. NEW YEAR 2027 CELEBRATION & INTERACTIVE FIREWORKS
 # -----------------------------------------------------------------------------
-st.markdown('<div class="serif-heading">🎆 Welcome 2027, My Love 🎆</div>', unsafe_allow_html=True)
+st.markdown('<div class="serif-heading">🎆 Goodbye 2026 & Welcome 2027 🎆</div>', unsafe_allow_html=True)
 
 fireworks_html = """
 <!DOCTYPE html>
