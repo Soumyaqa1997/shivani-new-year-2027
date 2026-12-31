@@ -49,27 +49,42 @@ def optimize_image_to_base64(image_bytes: bytes, max_width: int = 850) -> str:
 
 
 def load_saved_photos() -> list[dict]:
-    """Load pre-uploaded photos from assets/photos/ if present."""
+    """Load pre-uploaded photos from assets/photos/ AND the repo root folder."""
     photos = []
-    if PHOTOS_DIR.exists():
-        valid_exts = {".jpg", ".jpeg", ".png", ".webp"}
-        for path in sorted(PHOTOS_DIR.iterdir()):
-            if path.is_file() and path.suffix.lower() in valid_exts:
-                try:
-                    b64 = optimize_image_to_base64(path.read_bytes())
-                    caption = path.stem.replace("_", " ").replace("-", " ").title()
-                    photos.append({"b64": b64, "caption": caption})
-                except Exception:
-                    continue
+    valid_exts = {".jpg", ".jpeg", ".png", ".webp"}
+    search_dirs = [PHOTOS_DIR, BASE_DIR]
+    seen = set()
+
+    for directory in search_dirs:
+        if directory.exists():
+            for path in sorted(directory.iterdir()):
+                if (
+                    path.is_file()
+                    and path.suffix.lower() in valid_exts
+                    and path.name not in seen
+                ):
+                    try:
+                        b64 = optimize_image_to_base64(path.read_bytes())
+                        stem = path.stem
+                        # Use a romantic caption for generic phone camera filenames
+                        if stem.upper().startswith(("IMG", "PXL", "DSC", "1000", "WA")):
+                            caption = "Our Special Moment ❤️"
+                        else:
+                            caption = stem.replace("_", " ").replace("-", " ").title()
+                        photos.append({"b64": b64, "caption": caption})
+                        seen.add(path.name)
+                    except Exception:
+                        continue
     return photos
 
 
 def load_saved_music_base64() -> str | None:
-    """Load optional background MP3 from assets/music/ if present."""
-    if MUSIC_DIR.exists():
-        for path in sorted(MUSIC_DIR.iterdir()):
-            if path.is_file() and path.suffix.lower() in {".mp3", ".m4a", ".ogg", ".wav"}:
-                return base64.b64encode(path.read_bytes()).decode("utf-8")
+    """Load optional background MP3 from assets/music/ or repo root if present."""
+    for directory in [MUSIC_DIR, BASE_DIR]:
+        if directory.exists():
+            for path in sorted(directory.iterdir()):
+                if path.is_file() and path.suffix.lower() in {".mp3", ".m4a", ".ogg", ".wav"}:
+                    return base64.b64encode(path.read_bytes()).decode("utf-8")
     return None
 
 
@@ -664,7 +679,6 @@ if uploaded_files:
 
 if all_photos:
     slides_html = ""
-    dots_html = ""
     for idx, photo in enumerate(all_photos):
         slides_html += f"""
         <div class="slide">
@@ -672,7 +686,6 @@ if all_photos:
             <div class="caption">{photo['caption']} ({idx + 1}/{len(all_photos)})</div>
         </div>
         """
-        dots_html += f'<span class="dot {"active" if idx == 0 else ""}"></span>'
 
     carousel_html = f"""
     <!DOCTYPE html>
